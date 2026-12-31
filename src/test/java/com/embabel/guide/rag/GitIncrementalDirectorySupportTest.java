@@ -96,7 +96,10 @@ class GitIncrementalDirectorySupportTest {
                 System.getProperty("user.home"),
                 System.getProperty("user.dir"));
         String head = GitIncrementalDirectorySupport.headCommit(repo).orElseThrow();
-        Path stateFile = Files.createTempFile(repo.getParent(), "revisions", ".json");
+        assertThat(head).isNotBlank();
+        Path parent = repo.getParent();
+        assertThat(parent).isNotNull();
+        Path stateFile = Files.createTempFile(parent, "revisions", ".json");
         GitIngestionRevisionStore revisions = new GitIngestionRevisionStore(stateFile);
         revisions.putRevision(absolute, head);
         revisions.save();
@@ -104,7 +107,7 @@ class GitIncrementalDirectorySupportTest {
         Files.writeString(repo.resolve("a.txt"), "dirty", StandardCharsets.UTF_8);
         assertThat(GitIncrementalDirectorySupport.headCommit(repo)).contains(head);
 
-        Path references = Files.createTempFile(repo.getParent(), "references", ".yml");
+        Path references = Files.createTempFile(parent, "references", ".yml");
         Files.writeString(references, "[]\n", StandardCharsets.UTF_8);
 
         ChunkingContentElementRepository store = mock(ChunkingContentElementRepository.class);
@@ -141,8 +144,11 @@ class GitIncrementalDirectorySupportTest {
         ArgumentCaptor<File> parsedFile = ArgumentCaptor.forClass(File.class);
         ArgumentCaptor<String> parsedName = ArgumentCaptor.forClass(String.class);
         verify(reader).parseFile(parsedFile.capture(), parsedName.capture());
-        assertThat(parsedName.getValue()).isEqualTo("a.txt");
-        assertThat(Files.readString(parsedFile.getValue().toPath())).isEqualTo("dirty");
+        String parsedNameValue = parsedName.getValue();
+        File parsed = parsedFile.getValue();
+        assertThat(parsedNameValue).isEqualTo("a.txt");
+        assertThat(parsed).isNotNull();
+        assertThat(Files.readString(parsed.toPath())).isEqualTo("dirty");
         verify(store).writeAndChunkDocument(document);
     }
 
